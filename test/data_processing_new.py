@@ -220,15 +220,12 @@ df_filtered = df_filtered.withColumn("TMP_lag1", F.lag("TMP", 1).over(w)) \
         .withColumn("TMP_lag2", F.lag("TMP", 2).over(w)) \
         .withColumn("DATE_TS_lag1", F.lag("DATE_TS", 1).over(w)) \
         .withColumn("DATE_TS_lag2", F.lag("DATE_TS", 2).over(w)) \
-        .withColumn("speed1", (F.col("TMP") - F.col("TMP_lag1")) / F.col("dt_min")) \
-        .withColumn("speed2", (F.col("TMP_lag1") - F.col("TMP_lag2")) /
+        .withColumn("time_speed", (F.col("TMP_lag1") - F.col("TMP_lag2")) /
                                        ((F.unix_timestamp(F.col("DATE_TS_lag1")) -
                                          F.unix_timestamp(F.col("DATE_TS_lag2"))) / 60)) \
-        .withColumn("time_speed", (F.col("speed1") + F.col("speed2")) / 2) \
-        .withColumn("time_a",(((F.col("TMP_lag1") - F.col("TMP_lag2")) /
-              ((F.unix_timestamp(F.col("DATE_TS_lag1")) - F.unix_timestamp(F.col("DATE_TS_lag2"))) / 60)
-            ) - F.col("time_speed")) / F.col("dt_min")) \
-        .drop("TMP_lag2", "DATE_TS_lag1", "DATE_TS_lag2", "speed1", "speed2") \
+        .withColumn("time_speed_lag1", F.lag("time_speed", 1).over(w)) \
+        .withColumn("time_a",(F.col("time_speed") - F.col("time_speed_lag1")) / F.col("dt_min")) \
+        .drop("TMP_lag2", "DATE_TS_lag1", "DATE_TS_lag2", "time_speed_lag1") \
         .dropna(subset=["TMP_lag1", "time_speed", "time_a"])
 
 print("Step 4 finished: total rows: ", df_filtered.count())
